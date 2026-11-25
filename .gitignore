@@ -1,0 +1,15 @@
+# Gradle / build outputs
+.gradle/
+build/
+*/build/
+.kotlin/
+
+# Local machine-specific config
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# OS
+.DS_Store
