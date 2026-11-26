@@ -19,6 +19,7 @@ class LocationInjector(private val locationManager: LocationManager) {
      * 本应用未被选为"模拟位置信息应用"时同样抛 SecurityException。
      */
     fun register(): Map<String, ProviderHealth> {
+        check(registered.isEmpty()) { "test providers already registered" }
         val result = linkedMapOf<String, ProviderHealth>()
         for (provider in providers) {
             val ok = runCatching {
@@ -38,20 +39,25 @@ class LocationInjector(private val locationManager: LocationManager) {
         return result
     }
 
-    /** 向所有已注册 provider 写入一次目标坐标。 */
-    fun inject(target: Coordinates) {
+    /** 向所有已注册 provider 写入一次目标坐标,返回各 provider 是否写入成功。 */
+    fun inject(target: Coordinates): Map<String, Boolean> {
         val now = System.currentTimeMillis()
         val nowNanos = SystemClock.elapsedRealtimeNanos()
+        val result = linkedMapOf<String, Boolean>()
         for (provider in registered) {
             val location = Location(provider).apply {
                 latitude = target.latitude
                 longitude = target.longitude
+                altitude = 0.0
                 accuracy = 5f
+                speed = 0f
+                bearing = 0f
                 time = now
                 elapsedRealtimeNanos = nowNanos
             }
-            runCatching { locationManager.setTestProviderLocation(provider, location) }
+            result[provider] = runCatching { locationManager.setTestProviderLocation(provider, location) }.isSuccess
         }
+        return result
     }
 
     fun unregister() {
