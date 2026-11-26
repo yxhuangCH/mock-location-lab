@@ -71,6 +71,18 @@ class InjectionStateMachineTest {
         assertEquals(listOf(Effect.StopLoop, Effect.UnregisterProviders), effects)
     }
 
+    @Test fun `starting 收到定位关闭进入 error 并注销 provider`() {
+        val (state, effects) = machine.reduce(InjectionState.Starting, InjectionEvent.LocationTurnedOff)
+        assertEquals(InjectionState.Error(InjectionState.Reason.LOCATION_OFF), state)
+        assertEquals(listOf(Effect.UnregisterProviders), effects)
+    }
+
+    @Test fun `starting 收到 stop 回到 idle 只注销 provider`() {
+        val (state, effects) = machine.reduce(InjectionState.Starting, InjectionEvent.Stop)
+        assertEquals(InjectionState.Idle, state)
+        assertEquals(listOf(Effect.UnregisterProviders), effects)
+    }
+
     @Test fun `非法迁移被拒绝且状态与副作用为空`() {
         val (state, effects) = machine.reduce(InjectionState.Idle, InjectionEvent.Update(target))
         assertEquals(InjectionState.Idle, state)
