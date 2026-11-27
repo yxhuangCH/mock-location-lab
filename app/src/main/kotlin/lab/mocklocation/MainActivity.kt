@@ -10,23 +10,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import lab.mocklocation.check.MockLocationChecker
 import lab.mocklocation.check.hasFineLocationPermission
 import lab.mocklocation.ui.AppTheme
+import lab.mocklocation.ui.MapScreen
 import lab.mocklocation.ui.OnboardingScreen
 import org.osmdroid.config.Configuration
 
@@ -98,9 +96,11 @@ fun MainScreen() {
                 },
             )
         } else {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Text("地图占位(Task 9 接入 osmdroid)")
-            }
+            MapScreen(
+                target = null,
+                onPick = { /* Task 10 接线 */ },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
