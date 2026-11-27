@@ -1,13 +1,16 @@
 package lab.mocklocation.ui
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import lab.mocklocation.core.Coordinates
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -22,10 +25,25 @@ fun MapScreen(
     onPick: (Coordinates) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var marker by remember { mutableStateOf<Marker?>(null) }
+    val currentOnPick by rememberUpdatedState(onPick)
+    val lastAnimated = remember { mutableStateOf<Coordinates?>(null) }
+    val mapViewState = remember { mutableStateOf<MapView?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> mapViewState.value?.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapViewState.value?.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     AndroidView(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier,
         factory = { context ->
             MapView(context).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
@@ -35,28 +53,38 @@ fun MapScreen(
                 overlays.add(
                     MapEventsOverlay(object : MapEventsReceiver {
                         override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
-                            onPick(Coordinates(p.latitude, p.longitude))
+                            currentOnPick(Coordinates(p.latitude, p.longitude))
                             return true
                         }
                         override fun longPressHelper(p: GeoPoint): Boolean = false
                     }),
                 )
+                mapViewState.value = this
             }
         },
         update = { mapView ->
-            marker?.let { mapView.overlays.remove(it) }
-            marker = null
+            val existing = mapView.overlays.firstOrNull { it is Marker } as? Marker
             if (target != null) {
-                val newMarker = Marker(mapView).apply {
-                    position = GeoPoint(target.latitude, target.longitude)
+                val marker = existing ?: Marker(mapView).apply {
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                     title = "目标点"
+                    mapView.overlays.add(this)
                 }
-                mapView.overlays.add(newMarker)
-                marker = newMarker
-                mapView.controller.animateTo(GeoPoint(target.latitude, target.longitude))
+                val geo = GeoPoint(target.latitude, target.longitude)
+                marker.position = geo
+                if (lastAnimated.value != target) {
+                    mapView.controller.animateTo(geo)
+                    lastAnimated.value = target
+                }
+            } else {
+                existing?.let { mapView.overlays.remove(it) }
+                lastAnimated.value = null
             }
             mapView.invalidate()
+        },
+        onRelease = {
+            it.onDetach()
+            mapViewState.value = null
         },
     )
 }
