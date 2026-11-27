@@ -1,13 +1,91 @@
 package lab.mocklocation
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import lab.mocklocation.check.MockLocationChecker
+import lab.mocklocation.check.hasFineLocationPermission
+import lab.mocklocation.ui.AppTheme
+import lab.mocklocation.ui.OnboardingScreen
+import org.osmdroid.config.Configuration
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { Text("Mock Location Lab scaffold OK") }
+        // osmdroid 要求设置 User-Agent(瓦片使用政策)
+        Configuration.getInstance().load(this, getSharedPreferences("osmdroid", MODE_PRIVATE))
+        Configuration.getInstance().userAgentValue = packageName
+        setContent { AppTheme { MainScreen() } }
+    }
+}
+
+@Composable
+fun MainScreen() {
+    val context = LocalContext.current
+    val checker = remember { MockLocationChecker(context.applicationContext) }
+    var hasLocationPermission by remember { mutableStateOf(hasFineLocationPermission(context)) }
+    var isMockApp by remember { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        hasLocationPermission = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true
+    }
+
+    val requestPermissions = {
+        val needed = buildList {
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        permissionLauncher.launch(needed.toTypedArray())
+    }
+
+    LaunchedEffect(Unit) {
+        if (!hasFineLocationPermission(context)) requestPermissions()
+    }
+
+    // 每次回到前台复查(用户可能刚在开发者选项里选了本应用)
+    LifecycleResumeEffect(Unit) {
+        isMockApp = checker.isMockLocationApp()
+        hasLocationPermission = hasFineLocationPermission(context)
+        onPauseOrDispose { }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        if (!hasLocationPermission || !isMockApp) {
+            OnboardingScreen(
+                hasLocationPermission = hasLocationPermission,
+                isMockApp = isMockApp,
+                onRequestPermissions = requestPermissions,
+                onOpenDeveloperSettings = {
+                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                },
+            )
+        } else {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text("地图占位(Task 9 接入 osmdroid)")
+            }
+        }
     }
 }
