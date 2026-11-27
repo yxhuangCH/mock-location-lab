@@ -7,8 +7,9 @@
 ## 构建
 
 ```bash
-export JAVA_TOOL_OPTIONS="-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=7890 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=7890"  # 仅首次下载 wrapper 需要
-./gradlew installDebug
+# 若网络需代理才能下载依赖,先设置(仅首次下载 Gradle Wrapper 时需要,按需替换地址):
+# export JAVA_TOOL_OPTIONS="-Dhttp.proxyHost=<host> -Dhttp.proxyPort=<port> -Dhttps.proxyHost=<host> -Dhttps.proxyPort=<port>"
+./gradlew installDebug   # 需连接设备
 ```
 
 需要:JDK 17,Android SDK(api-35),`local.properties` 指向 SDK 路径。
@@ -16,18 +17,20 @@ export JAVA_TOOL_OPTIONS="-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=7890 -Dhtt
 ## 使用
 
 1. 系统开发者选项 → 「选择模拟位置信息应用」→ 选 Mock Location Lab。
-2. App 内授予定位/通知权限;地图点选或输入经纬度。
-3. 点「开始模拟」;用高德/百度地图验证(腾讯地图可能不生效)。
-4. 「停止模拟」恢复真实定位。
+2. App 内授予定位/通知权限;如需悬浮状态指示,点「开启悬浮窗权限」。
+3. 地图点选或输入经纬度,点「开始模拟」。
+4. 用高德/百度地图验证(部分地图 App 可能不生效)。
+5. 「停止模拟」恢复真实定位。
 
 ## 架构
 
 - `core/`:零 Android 依赖纯逻辑 —— `Coordinates`(解析校验)、
   `InjectionStateMachine`(状态机+副作用)、`CommandCodec`、`InjectionStateStore`(StateFlow 总线)。
 - `inject/`:`LocationInjector`(测试提供器封装)、`MockLocationService`(前台服务)、
-  `TargetStore`(SharedPreferences 持久化)、`ServiceIntents`(Intent 桥)。
+  `NotificationHelper`(前台通知)、`TargetStore`(SharedPreferences 持久化)、`ServiceIntents`(Intent 桥)。
+- `check/`:`MockLocationChecker`(是否已选为模拟位置应用)、`PermissionChecks`(权限检查)。
 - `overlay/`:悬浮状态指示。
-- `ui/`:Compose —— Onboarding / Map(osmdroid)/ ControlPanel / MainViewModel。
+- `ui/`:Compose —— Theme / Onboarding / Map(osmdroid)/ ControlPanel / MainViewModel。
 
 UI 与服务经 Intent 命令 + StateFlow 解耦;`START_STICKY` + 持久化坐标支持进程恢复。
 
