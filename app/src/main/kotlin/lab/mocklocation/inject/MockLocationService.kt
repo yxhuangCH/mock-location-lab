@@ -110,9 +110,12 @@ class MockLocationService : Service() {
             val health = injector.register()
             startForegroundNotification()
             overlay.show()
-            dispatch(InjectionEvent.StartSucceeded(health, target ?: DEFAULT_TARGET))
+            val effectiveTarget = target ?: DEFAULT_TARGET
+            target = effectiveTarget
+            dispatch(InjectionEvent.StartSucceeded(health, effectiveTarget))
         } catch (e: SecurityException) {
             dispatch(InjectionEvent.StartFailed(InjectionState.Reason.NEED_MOCK_APP))
+            stopSelf()
         }
     }
 
