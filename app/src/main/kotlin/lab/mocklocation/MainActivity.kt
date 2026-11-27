@@ -2,6 +2,7 @@ package lab.mocklocation
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -44,12 +45,14 @@ fun MainScreen() {
     val context = LocalContext.current
     val checker = remember { MockLocationChecker(context.applicationContext) }
     var hasLocationPermission by remember { mutableStateOf(hasFineLocationPermission(context)) }
-    var isMockApp by remember { mutableStateOf(false) }
+    var isMockApp by remember { mutableStateOf(checker.isMockLocationApp()) }
+    var permissionDenied by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
         hasLocationPermission = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        if (!hasLocationPermission) permissionDenied = true
     }
 
     val requestPermissions = {
@@ -80,6 +83,18 @@ fun MainScreen() {
                 onRequestPermissions = requestPermissions,
                 onOpenDeveloperSettings = {
                     context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                },
+                onOpenAppSettings = if (permissionDenied) {
+                    {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null),
+                            ),
+                        )
+                    }
+                } else {
+                    null
                 },
             )
         } else {

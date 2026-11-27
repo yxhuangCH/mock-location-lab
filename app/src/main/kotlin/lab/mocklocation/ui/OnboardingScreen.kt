@@ -20,6 +20,7 @@ fun OnboardingScreen(
     isMockApp: Boolean,
     onRequestPermissions: () -> Unit,
     onOpenDeveloperSettings: () -> Unit,
+    onOpenAppSettings: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -33,6 +34,10 @@ fun OnboardingScreen(
         if (!hasLocationPermission) {
             Spacer(Modifier.height(8.dp))
             Button(onClick = onRequestPermissions) { Text("授予定位权限") }
+            if (onOpenAppSettings != null) {
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = onOpenAppSettings) { Text("打开应用设置") }
+            }
         }
 
         Spacer(Modifier.height(16.dp))
