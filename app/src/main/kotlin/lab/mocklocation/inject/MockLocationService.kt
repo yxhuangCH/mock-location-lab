@@ -46,8 +46,12 @@ class MockLocationService : Service() {
         overlay = OverlayController(this)
         target = targetStore.load()
         NotificationHelper.ensureChannel(this)
-        if (targetStore.wasInjecting() && target != null) {
-            dispatch(InjectionEvent.Start) // 进程被杀后自动恢复注入
+        if (targetStore.wasInjecting()) {
+            if (target != null) {
+                dispatch(InjectionEvent.Start) // 进程被杀后自动恢复注入
+            } else {
+                targetStore.setInjecting(false) // 脏标记:无目标可恢复,清除
+            }
         }
     }
 
@@ -73,7 +77,9 @@ class MockLocationService : Service() {
         overlay.destroy()
         runCatching { injector.unregister() }
         targetStore.setInjecting(false)
-        InjectionStateStore.publish(InjectionState.Idle)
+        if (state !is InjectionState.Error) {
+            InjectionStateStore.publish(InjectionState.Idle)
+        }
         scope.cancel()
         super.onDestroy()
     }
@@ -108,12 +114,14 @@ class MockLocationService : Service() {
     private fun registerProviders() {
         try {
             val health = injector.register()
-            startForegroundNotification()
-            overlay.show()
             val effectiveTarget = target ?: DEFAULT_TARGET
             target = effectiveTarget
+            targetStore.save(effectiveTarget)
+            startForegroundNotification()
+            overlay.show()
             dispatch(InjectionEvent.StartSucceeded(health, effectiveTarget))
         } catch (e: SecurityException) {
+            android.util.Log.w("MockLocationService", "mock location app not selected", e)
             dispatch(InjectionEvent.StartFailed(InjectionState.Reason.NEED_MOCK_APP))
             stopSelf()
         }

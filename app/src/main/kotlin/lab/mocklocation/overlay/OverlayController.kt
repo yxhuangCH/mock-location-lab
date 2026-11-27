@@ -10,6 +10,7 @@ import android.view.WindowManager
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
@@ -23,6 +24,7 @@ class OverlayController(private val context: Context) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var view: TextView? = null
+    private var collectorJob: Job? = null
 
     fun canDraw(): Boolean = Settings.canDrawOverlays(context)
 
@@ -71,7 +73,7 @@ class OverlayController(private val context: Context) {
 
         windowManager.addView(chip, params)
         view = chip
-        scope.launch {
+        collectorJob = scope.launch {
             InjectionStateStore.state.collectLatest { state ->
                 chip.text = when (state) {
                     is InjectionState.Injecting -> "注入中 ${state.target}"
@@ -84,6 +86,8 @@ class OverlayController(private val context: Context) {
     }
 
     fun hide() {
+        collectorJob?.cancel()
+        collectorJob = null
         view?.let { windowManager.removeView(it) }
         view = null
     }
