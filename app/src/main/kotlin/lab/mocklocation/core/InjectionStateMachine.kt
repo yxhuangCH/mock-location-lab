@@ -11,6 +11,9 @@ class InjectionStateMachine {
         state is InjectionState.Idle && event is InjectionEvent.Start ->
             InjectionState.Starting to listOf(Effect.RegisterProviders)
 
+        state is InjectionState.Error && event is InjectionEvent.Start ->
+            InjectionState.Starting to listOf(Effect.RegisterProviders)
+
         state is InjectionState.Starting && event is InjectionEvent.StartSucceeded ->
             InjectionState.Injecting(event.target, event.providers, null) to listOf(Effect.StartLoop)
 

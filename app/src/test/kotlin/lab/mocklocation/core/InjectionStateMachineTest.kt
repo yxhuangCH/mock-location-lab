@@ -88,4 +88,12 @@ class InjectionStateMachineTest {
         assertEquals(InjectionState.Idle, state)
         assertTrue(effects.isEmpty())
     }
+
+    @Test fun `error 收到 start 重试进入 starting 并注册 provider`() {
+        val (state, effects) = machine.reduce(
+            InjectionState.Error(InjectionState.Reason.LOCATION_OFF), InjectionEvent.Start,
+        )
+        assertEquals(InjectionState.Starting, state)
+        assertEquals(listOf(Effect.RegisterProviders), effects)
+    }
 }

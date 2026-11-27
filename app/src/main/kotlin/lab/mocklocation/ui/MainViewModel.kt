@@ -65,6 +65,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun send(command: ServiceCommand) {
         val intent = ServiceIntents.intentFor(getApplication(), command)
-        getApplication<Application>().startForegroundService(intent)
+        runCatching { getApplication<Application>().startForegroundService(intent) }
     }
 }
