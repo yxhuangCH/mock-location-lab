@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,9 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
 import lab.mocklocation.check.MockLocationChecker
 import lab.mocklocation.check.hasFineLocationPermission
 import lab.mocklocation.ui.AppTheme
+import lab.mocklocation.ui.ControlPanel
+import lab.mocklocation.ui.MainViewModel
 import lab.mocklocation.ui.MapScreen
 import lab.mocklocation.ui.OnboardingScreen
 import org.osmdroid.config.Configuration
@@ -39,7 +43,8 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MainScreen() {
+fun MainScreen(vm: MainViewModel = viewModel()) {
+    val ui by vm.ui.collectAsState()
     val context = LocalContext.current
     val checker = remember { MockLocationChecker(context.applicationContext) }
     var hasLocationPermission by remember { mutableStateOf(hasFineLocationPermission(context)) }
@@ -66,7 +71,6 @@ fun MainScreen() {
         if (!hasFineLocationPermission(context)) requestPermissions()
     }
 
-    // 每次回到前台复查(用户可能刚在开发者选项里选了本应用)
     LifecycleResumeEffect(Unit) {
         isMockApp = checker.isMockLocationApp()
         hasLocationPermission = hasFineLocationPermission(context)
@@ -97,9 +101,24 @@ fun MainScreen() {
             )
         } else {
             MapScreen(
-                target = null,
-                onPick = { /* Task 10 接线 */ },
+                target = ui.target,
+                onPick = vm::onMapPick,
                 modifier = Modifier.weight(1f),
+            )
+            ControlPanel(
+                state = ui,
+                onInputChange = vm::onInputChange,
+                onParse = vm::onParseInput,
+                onStart = vm::onStart,
+                onStop = vm::onStop,
+                onOpenOverlaySettings = {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:${context.packageName}"),
+                        ),
+                    )
+                },
             )
         }
     }
