@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -77,14 +78,16 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         onPauseOrDispose { }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         if (!hasLocationPermission || !isMockApp) {
             OnboardingScreen(
                 hasLocationPermission = hasLocationPermission,
                 isMockApp = isMockApp,
                 onRequestPermissions = requestPermissions,
                 onOpenDeveloperSettings = {
-                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                    runCatching {
+                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                    }
                 },
                 onOpenAppSettings = if (permissionDenied) {
                     {

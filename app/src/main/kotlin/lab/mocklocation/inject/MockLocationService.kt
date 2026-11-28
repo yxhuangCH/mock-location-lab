@@ -112,13 +112,14 @@ class MockLocationService : Service() {
     }
 
     private fun registerProviders() {
+        val effectiveTarget = target ?: DEFAULT_TARGET
+        target = effectiveTarget
+        targetStore.save(effectiveTarget)
+        // 先进入前台,避免注册失败时 startForegroundService 超时崩溃
+        startForegroundNotification()
+        overlay.show()
         try {
             val health = injector.register()
-            val effectiveTarget = target ?: DEFAULT_TARGET
-            target = effectiveTarget
-            targetStore.save(effectiveTarget)
-            startForegroundNotification()
-            overlay.show()
             dispatch(InjectionEvent.StartSucceeded(health, effectiveTarget))
         } catch (e: SecurityException) {
             android.util.Log.w("MockLocationService", "mock location app not selected", e)
