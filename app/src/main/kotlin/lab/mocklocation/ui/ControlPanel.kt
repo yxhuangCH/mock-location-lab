@@ -60,6 +60,7 @@ fun ControlPanel(
             Spacer(Modifier.height(8.dp))
             Text("目标: ${state.target?.toString() ?: "未选择(点地图或输入坐标)"}")
             InjectionStatusText(state.injection)
+            GpsProviderProbe()
             TextButton(onClick = onOpenOverlaySettings) { Text("开启悬浮窗权限") }
         }
     }
