@@ -19,7 +19,7 @@ import lab.mocklocation.inject.TargetStore
 data class UiState(
     val injection: InjectionState = InjectionState.Idle,
     val target: Coordinates? = null,
-    val inputText: String = "",
+    val inputText: String = "23.118869, 113.320643",
     val inputError: String? = null,
 )
 

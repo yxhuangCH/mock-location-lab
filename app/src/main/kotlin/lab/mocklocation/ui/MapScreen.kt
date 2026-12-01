@@ -49,7 +49,7 @@ fun MapScreen(
                 setTileSource(TileSourceFactory.MAPNIK)
                 setMultiTouchControls(true)
                 controller.setZoom(12.0)
-                controller.setCenter(GeoPoint(39.908722, 116.397499)) // 默认北京
+                controller.setCenter(GeoPoint(23.118869, 113.320643))
                 overlays.add(
                     MapEventsOverlay(object : MapEventsReceiver {
                         override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {

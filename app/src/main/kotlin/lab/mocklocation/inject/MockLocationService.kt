@@ -161,6 +161,6 @@ class MockLocationService : Service() {
     }
 
     private companion object {
-        val DEFAULT_TARGET = Coordinates(39.908722, 116.397499) // 北京·天安门
+        val DEFAULT_TARGET = Coordinates(23.118869, 113.320643)
     }
 }
