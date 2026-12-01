@@ -47,3 +47,4 @@ UI 与服务经 Intent 命令 + StateFlow 解耦;`START_STICKY` + 持久化坐�
 - MAPNIK 瓦片在大陆网络加载慢;空白网格不影响选点。
 - 国产 ROM 可能拦截 START_STICKY 自动重启;此时重进 App 一键恢复(坐标已持久化)。
 - 注入位置带系统 mock 标记(`Location.isMock` 为 true),检测严格的目标 App 会识别——本项目不规避。
+
