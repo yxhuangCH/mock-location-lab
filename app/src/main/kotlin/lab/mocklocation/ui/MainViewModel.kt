@@ -10,9 +10,13 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import lab.mocklocation.core.Coordinates
+import lab.mocklocation.core.Favorite
+import lab.mocklocation.core.FavoriteAddOutcome
+import lab.mocklocation.core.Favorites
 import lab.mocklocation.core.InjectionState
 import lab.mocklocation.core.InjectionStateStore
 import lab.mocklocation.core.ServiceCommand
+import lab.mocklocation.inject.FavoritesStore
 import lab.mocklocation.inject.ServiceIntents
 import lab.mocklocation.inject.TargetStore
 
@@ -21,12 +25,19 @@ data class UiState(
     val target: Coordinates? = null,
     val inputText: String = "23.118869, 113.320643",
     val inputError: String? = null,
+    val favorites: List<Favorite> = emptyList(),
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val targetStore = TargetStore(app)
-    private val _ui = MutableStateFlow(UiState(target = targetStore.load()))
+    private val favoritesStore = FavoritesStore(app)
+    private val _ui = MutableStateFlow(
+        UiState(
+            target = targetStore.load(),
+            favorites = favoritesStore.load(),
+        ),
+    )
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     init {
@@ -51,7 +62,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun select(coords: Coordinates) {
+    fun addFavorite(rawName: String): FavoriteAddOutcome {
+        val result = Favorites.add(_ui.value.favorites, _ui.value.target, rawName)
+        if (result.outcome == FavoriteAddOutcome.ADDED) {
+            favoritesStore.save(result.items)
+            _ui.update { it.copy(favorites = result.items) }
+        }
+        return result.outcome
+    }
+
+    fun removeFavorite(coordinates: Coordinates) {
+        val updated = Favorites.remove(_ui.value.favorites, coordinates)
+        if (updated != _ui.value.favorites) {
+            favoritesStore.save(updated)
+            _ui.update { it.copy(favorites = updated) }
+        }
+    }
+
+    fun select(coords: Coordinates) {
         targetStore.save(coords)
         _ui.update { it.copy(target = coords) }
         if (_ui.value.injection is InjectionState.Injecting) {
