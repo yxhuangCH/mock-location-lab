@@ -22,6 +22,31 @@
 4. 用高德/百度地图验证(部分地图 App 可能不生效)。
 5. 「停止模拟」恢复真实定位。
 
+## 使用引导教程
+
+首次安装启动后,App 会显示三步引导(可跳过,但跳过后仍需完成必要设置才能进入主界面)。
+以下是完整的手动步骤,截图来自 Android 17 中文界面。
+
+### 第 1 步:开启开发者选项
+
+进入「设置 → 关于手机」,连续点击「版本号」7 次,按提示输入锁屏密码。
+
+<img src="app/src/main/res/drawable-nodpi/first_run_step1_about_phone.webp" width="220" alt="关于手机页面,版本号位置示意">
+
+### 第 2 步:找到开发者选项
+
+返回「设置 → 系统」,点开「开发者选项」,找到「选择模拟位置信息应用」。
+
+<img src="app/src/main/res/drawable-nodpi/first_run_step2_developer_options.webp" width="220" alt="开发者选项列表,含选择模拟位置信息应用">
+
+### 第 3 步:选择 Mock Location Lab
+
+点「选择模拟位置信息应用」,在弹窗中选择 Mock Location Lab。
+
+<img src="app/src/main/res/drawable-nodpi/first_run_step3_mock_app_dialog.webp" width="220" alt="选择模拟位置信息应用弹窗,已选中 Mock Location Lab">
+
+完成后回到 App 授予定位权限,在地图点选或输入「纬度, 经度」,点「开始模拟」即可。
+
 ## 架构
 
 - `core/`:零 Android 依赖纯逻辑 —— `Coordinates`(解析校验)、
