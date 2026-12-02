@@ -26,16 +26,19 @@ data class UiState(
     val inputText: String = "23.118869, 113.320643",
     val inputError: String? = null,
     val favorites: List<Favorite> = emptyList(),
+    val guideCompleted: Boolean = false,
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val targetStore = TargetStore(app)
     private val favoritesStore = FavoritesStore(app)
+    private val firstRunStore = FirstRunStore(app)
     private val _ui = MutableStateFlow(
         UiState(
             target = targetStore.load(),
             favorites = favoritesStore.load(),
+            guideCompleted = firstRunStore.isGuideCompleted(),
         ),
     )
     val ui: StateFlow<UiState> = _ui.asStateFlow()
@@ -85,6 +88,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.injection is InjectionState.Injecting) {
             send(ServiceCommand.Update(coords))
         }
+    }
+
+    fun completeGuide() {
+        firstRunStore.markGuideCompleted()
+        _ui.update { it.copy(guideCompleted = true) }
     }
 
     fun onStart() = send(ServiceCommand.Start)
