@@ -51,6 +51,7 @@ import lab.mocklocation.check.hasFineLocationPermission
 import lab.mocklocation.ui.AppTheme
 import lab.mocklocation.ui.ControlPanel
 import lab.mocklocation.ui.FavoritesScreen
+import lab.mocklocation.ui.FirstRunGuideScreen
 import lab.mocklocation.ui.MainViewModel
 import lab.mocklocation.ui.MapScreen
 import lab.mocklocation.ui.OnboardingScreen
@@ -79,7 +80,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
     val checker = remember { MockLocationChecker(context.applicationContext) }
     var hasLocationPermission by remember { mutableStateOf(hasFineLocationPermission(context)) }
     var isMockApp by remember { mutableStateOf(checker.isMockLocationApp()) }
-    var permissionDenied by remember { mutableStateOf(false) }
+    var permissionDenied by rememberSaveable { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -97,8 +98,24 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         permissionLauncher.launch(needed.toTypedArray())
     }
 
-    LaunchedEffect(Unit) {
-        if (!hasFineLocationPermission(context)) requestPermissions()
+    val openDeveloperSettings = {
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+        }
+        Unit
+    }
+
+    val openAppSettings = {
+        context.startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null),
+            ),
+        )
+    }
+
+    LaunchedEffect(ui.guideCompleted) {
+        if (ui.guideCompleted && !hasFineLocationPermission(context)) requestPermissions()
     }
 
     LifecycleResumeEffect(Unit) {
@@ -108,28 +125,25 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        if (!hasLocationPermission || !isMockApp) {
+        if (!ui.guideCompleted) {
+            FirstRunGuideScreen(
+                hasLocationPermission = hasLocationPermission,
+                isMockApp = isMockApp,
+                onRequestPermissions = requestPermissions,
+                onOpenDeveloperSettings = openDeveloperSettings,
+                onOpenAppSettings = if (permissionDenied) openAppSettings else null,
+                onSkip = vm::completeGuide,
+                onFinish = {
+                    if (hasLocationPermission && isMockApp) vm.completeGuide()
+                },
+            )
+        } else if (!hasLocationPermission || !isMockApp) {
             OnboardingScreen(
                 hasLocationPermission = hasLocationPermission,
                 isMockApp = isMockApp,
                 onRequestPermissions = requestPermissions,
-                onOpenDeveloperSettings = {
-                    runCatching {
-                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-                    }
-                },
-                onOpenAppSettings = if (permissionDenied) {
-                    {
-                        context.startActivity(
-                            Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.fromParts("package", context.packageName, null),
-                            ),
-                        )
-                    }
-                } else {
-                    null
-                },
+                onOpenDeveloperSettings = openDeveloperSettings,
+                onOpenAppSettings = if (permissionDenied) openAppSettings else null,
             )
         } else {
             var destination by rememberSaveable { mutableStateOf(AppDestination.MAP) }
